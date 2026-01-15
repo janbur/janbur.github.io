@@ -249,14 +249,18 @@
     <div id="map"></div>
 
     <script>
+        // Constants
+        const MIN_ZOOM = 0;
+        const MAX_ZOOM = 22;
+
         // Application state
         const state = {
             basemaps: [],
             mode: 'simple',
             defaultBasemap: null,
             ranges: [{
-                start: 0,
-                end: 22,
+                start: MIN_ZOOM,
+                end: MAX_ZOOM,
                 basemap: null
             }],
             map: null
@@ -313,19 +317,21 @@
         function removeBasemap(index) {
             const basemap = state.basemaps[index];
             
-            // Check if this basemap is being used
+            // Remove the basemap from array first
+            state.basemaps.splice(index, 1);
+
+            // Update default basemap if needed
             if (state.defaultBasemap === basemap) {
-                state.defaultBasemap = state.basemaps.length > 1 ? state.basemaps[0] : null;
+                state.defaultBasemap = state.basemaps.length > 0 ? state.basemaps[0] : null;
             }
 
             // Update ranges that use this basemap
             state.ranges.forEach(range => {
                 if (range.basemap === basemap) {
-                    range.basemap = state.basemaps.length > 1 ? state.basemaps[0] : null;
+                    range.basemap = state.basemaps.length > 0 ? state.basemaps[0] : null;
                 }
             });
 
-            state.basemaps.splice(index, 1);
             updateUI();
             updateMap();
         }
@@ -357,7 +363,7 @@
         // Add range (splits an existing range evenly)
         function addRange() {
             if (state.ranges.length === 0) {
-                state.ranges.push({ start: 0, end: 22, basemap: state.basemaps[0] || null });
+                state.ranges.push({ start: MIN_ZOOM, end: MAX_ZOOM, basemap: state.defaultBasemap || null });
             } else {
                 // Find the largest range to split
                 let largestRange = state.ranges[0];
@@ -480,12 +486,12 @@
                     <div class="range-controls">
                         <div class="input-group">
                             <label>Start Zoom:</label>
-                            <input type="number" min="0" max="22" value="${range.start}" 
+                            <input type="number" min="${MIN_ZOOM}" max="${MAX_ZOOM}" value="${range.start}" 
                                    onchange="updateRange(${index}, 'start', this.value)">
                         </div>
                         <div class="input-group">
                             <label>End Zoom:</label>
-                            <input type="number" min="0" max="22" value="${range.end}" 
+                            <input type="number" min="${MIN_ZOOM}" max="${MAX_ZOOM}" value="${range.end}" 
                                    onchange="updateRange(${index}, 'end', this.value)">
                         </div>
                         <div class="input-group range-select">
