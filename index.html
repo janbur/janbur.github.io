@@ -526,6 +526,10 @@
                         break;
                     }
                 }
+                // Fallback to default basemap if no range matches
+                if (!currentBasemap && state.defaultBasemap) {
+                    currentBasemap = state.defaultBasemap;
+                }
             }
 
             if (!currentBasemap) return;
