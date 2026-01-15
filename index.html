@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MapLibre Configuration</title>
+    <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+    <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #sidebar {
+            width: 400px;
+            background: #f5f5f5;
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid #ddd;
+        }
+
+        #map {
+            flex: 1;
+            height: 100vh;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        h2 {
+            font-size: 18px;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            color: #555;
+        }
+
+        .section {
+            background: white;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .input-group {
+            margin-bottom: 10px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 8px 16px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        button.secondary {
+            background: #6c757d;
+        }
+
+        button.secondary:hover {
+            background: #545b62;
+        }
+
+        button.danger {
+            background: #dc3545;
+        }
+
+        button.danger:hover {
+            background: #bd2130;
+        }
+
+        .basemap-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: #f8f9fa;
+            margin-bottom: 8px;
+            border-radius: 4px;
+        }
+
+        .basemap-info {
+            flex: 1;
+        }
+
+        .basemap-name {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .basemap-url {
+            font-size: 12px;
+            color: #666;
+            word-break: break-all;
+        }
+
+        .mode-switch {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .mode-switch button {
+            flex: 1;
+        }
+
+        .mode-switch button.active {
+            background: #28a745;
+        }
+
+        .mode-switch button.active:hover {
+            background: #218838;
+        }
+
+        .range-item {
+            background: #f8f9fa;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            border-left: 3px solid #007bff;
+        }
+
+        .range-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .range-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .range-select {
+            grid-column: 1 / -1;
+        }
+
+        .default-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            background: #28a745;
+            color: white;
+            border-radius: 3px;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+
+        #advanced-mode,
+        #simple-mode {
+            display: none;
+        }
+
+        #advanced-mode.active,
+        #simple-mode.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div id="sidebar">
+        <h1>MapLibre Config</h1>
+        
+        <!-- Basemap Management Section -->
+        <div class="section">
+            <h2>Basemaps</h2>
+            <div class="input-group">
+                <label for="basemap-name">Name:</label>
+                <input type="text" id="basemap-name" placeholder="e.g., OpenStreetMap">
+            </div>
+            <div class="input-group">
+                <label for="basemap-url">XYZ Tile URL:</label>
+                <input type="text" id="basemap-url" placeholder="https://tile.openstreetmap.org/{z}/{x}/{y}.png">
+            </div>
+            <button onclick="addBasemap()">Add Basemap</button>
+            <div id="basemap-list"></div>
+        </div>
+
+        <!-- Mode Switch -->
+        <div class="section">
+            <h2>Configuration Mode</h2>
+            <div class="mode-switch">
+                <button id="simple-btn" class="active" onclick="switchMode('simple')">Simple</button>
+                <button id="advanced-btn" onclick="switchMode('advanced')">Advanced</button>
+            </div>
+        </div>
+
+        <!-- Simple Mode -->
+        <div id="simple-mode" class="section active">
+            <h2>Simple Mode</h2>
+            <div class="input-group">
+                <label for="default-basemap">Default Basemap:</label>
+                <select id="default-basemap" onchange="updateDefaultBasemap()">
+                    <option value="">No basemaps added</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Advanced Mode -->
+        <div id="advanced-mode" class="section">
+            <h2>Advanced Mode</h2>
+            <p style="font-size: 14px; color: #666; margin-bottom: 15px;">
+                Configure different basemaps for different zoom ranges.
+            </p>
+            <button onclick="addRange()">Add Range</button>
+            <div id="range-list"></div>
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <script>
+        // Application state
+        const state = {
+            basemaps: [],
+            mode: 'simple',
+            defaultBasemap: null,
+            ranges: [{
+                start: 0,
+                end: 22,
+                basemap: null
+            }],
+            map: null
+        };
+
+        // Initialize map
+        function initMap() {
+            state.map = new maplibregl.Map({
+                container: 'map',
+                style: {
+                    version: 8,
+                    sources: {},
+                    layers: []
+                },
+                center: [0, 0],
+                zoom: 2
+            });
+
+            state.map.addControl(new maplibregl.NavigationControl());
+        }
+
+        // Add basemap
+        function addBasemap() {
+            const name = document.getElementById('basemap-name').value.trim();
+            const url = document.getElementById('basemap-url').value.trim();
+
+            if (!name || !url) {
+                alert('Please enter both name and URL');
+                return;
+            }
+
+            const basemap = { name, url };
+            state.basemaps.push(basemap);
+
+            // Set as default if it's the first basemap
+            if (state.basemaps.length === 1) {
+                state.defaultBasemap = basemap;
+                state.ranges.forEach(range => {
+                    if (!range.basemap) {
+                        range.basemap = basemap;
+                    }
+                });
+            }
+
+            // Clear inputs
+            document.getElementById('basemap-name').value = '';
+            document.getElementById('basemap-url').value = '';
+
+            updateUI();
+            updateMap();
+        }
+
+        // Remove basemap
+        function removeBasemap(index) {
+            const basemap = state.basemaps[index];
+            
+            // Check if this basemap is being used
+            if (state.defaultBasemap === basemap) {
+                state.defaultBasemap = state.basemaps.length > 1 ? state.basemaps[0] : null;
+            }
+
+            // Update ranges that use this basemap
+            state.ranges.forEach(range => {
+                if (range.basemap === basemap) {
+                    range.basemap = state.basemaps.length > 1 ? state.basemaps[0] : null;
+                }
+            });
+
+            state.basemaps.splice(index, 1);
+            updateUI();
+            updateMap();
+        }
+
+        // Update default basemap
+        function updateDefaultBasemap() {
+            const select = document.getElementById('default-basemap');
+            const index = parseInt(select.value);
+            
+            if (!isNaN(index) && index >= 0) {
+                state.defaultBasemap = state.basemaps[index];
+                updateMap();
+            }
+        }
+
+        // Switch mode
+        function switchMode(mode) {
+            state.mode = mode;
+            
+            document.getElementById('simple-btn').classList.toggle('active', mode === 'simple');
+            document.getElementById('advanced-btn').classList.toggle('active', mode === 'advanced');
+            document.getElementById('simple-mode').classList.toggle('active', mode === 'simple');
+            document.getElementById('advanced-mode').classList.toggle('active', mode === 'advanced');
+            
+            updateMap();
+        }
+
+        // Add range (splits an existing range evenly)
+        function addRange() {
+            if (state.ranges.length === 0) {
+                state.ranges.push({ start: 0, end: 22, basemap: state.basemaps[0] || null });
+            } else {
+                // Find the largest range to split
+                let largestRange = state.ranges[0];
+                let largestIndex = 0;
+                
+                for (let i = 1; i < state.ranges.length; i++) {
+                    const rangeSize = state.ranges[i].end - state.ranges[i].start;
+                    const largestSize = largestRange.end - largestRange.start;
+                    if (rangeSize > largestSize) {
+                        largestRange = state.ranges[i];
+                        largestIndex = i;
+                    }
+                }
+
+                // Split the range evenly
+                const mid = Math.floor((largestRange.start + largestRange.end) / 2);
+                const firstBasemap = state.basemaps[0] || null;
+
+                const newRange1 = {
+                    start: largestRange.start,
+                    end: mid,
+                    basemap: firstBasemap
+                };
+
+                const newRange2 = {
+                    start: mid + 1,
+                    end: largestRange.end,
+                    basemap: firstBasemap
+                };
+
+                // Replace the old range with two new ranges
+                state.ranges.splice(largestIndex, 1, newRange1, newRange2);
+            }
+
+            updateUI();
+        }
+
+        // Remove range
+        function removeRange(index) {
+            if (state.ranges.length > 1) {
+                state.ranges.splice(index, 1);
+                updateUI();
+                updateMap();
+            } else {
+                alert('Cannot remove the last range');
+            }
+        }
+
+        // Update range values
+        function updateRange(index, field, value) {
+            if (field === 'basemap') {
+                const basemapIndex = parseInt(value);
+                state.ranges[index].basemap = state.basemaps[basemapIndex];
+            } else {
+                state.ranges[index][field] = parseInt(value);
+            }
+            updateMap();
+        }
+
+        // Update UI
+        function updateUI() {
+            updateBasemapList();
+            updateDefaultBasemapSelect();
+            updateRangeList();
+        }
+
+        // Update basemap list
+        function updateBasemapList() {
+            const list = document.getElementById('basemap-list');
+            
+            if (state.basemaps.length === 0) {
+                list.innerHTML = '<p style="color: #999; font-size: 14px; margin-top: 10px;">No basemaps added yet</p>';
+                return;
+            }
+
+            list.innerHTML = state.basemaps.map((basemap, index) => `
+                <div class="basemap-item">
+                    <div class="basemap-info">
+                        <div class="basemap-name">
+                            ${basemap.name}
+                            ${basemap === state.defaultBasemap ? '<span class="default-badge">Default</span>' : ''}
+                        </div>
+                        <div class="basemap-url">${basemap.url}</div>
+                    </div>
+                    <button class="danger" onclick="removeBasemap(${index})">Remove</button>
+                </div>
+            `).join('');
+        }
+
+        // Update default basemap select
+        function updateDefaultBasemapSelect() {
+            const select = document.getElementById('default-basemap');
+            
+            if (state.basemaps.length === 0) {
+                select.innerHTML = '<option value="">No basemaps added</option>';
+                return;
+            }
+
+            const defaultIndex = state.basemaps.indexOf(state.defaultBasemap);
+            select.innerHTML = state.basemaps.map((basemap, index) => 
+                `<option value="${index}" ${index === defaultIndex ? 'selected' : ''}>${basemap.name}</option>`
+            ).join('');
+        }
+
+        // Update range list
+        function updateRangeList() {
+            const list = document.getElementById('range-list');
+            
+            if (state.ranges.length === 0) {
+                list.innerHTML = '<p style="color: #999; font-size: 14px;">No ranges configured</p>';
+                return;
+            }
+
+            list.innerHTML = state.ranges.map((range, index) => `
+                <div class="range-item">
+                    <div class="range-header">
+                        <strong>Range ${index + 1}</strong>
+                        ${state.ranges.length > 1 ? `<button class="danger" onclick="removeRange(${index})">Remove</button>` : ''}
+                    </div>
+                    <div class="range-controls">
+                        <div class="input-group">
+                            <label>Start Zoom:</label>
+                            <input type="number" min="0" max="22" value="${range.start}" 
+                                   onchange="updateRange(${index}, 'start', this.value)">
+                        </div>
+                        <div class="input-group">
+                            <label>End Zoom:</label>
+                            <input type="number" min="0" max="22" value="${range.end}" 
+                                   onchange="updateRange(${index}, 'end', this.value)">
+                        </div>
+                        <div class="input-group range-select">
+                            <label>Basemap:</label>
+                            <select onchange="updateRange(${index}, 'basemap', this.value)">
+                                ${state.basemaps.length === 0 ? '<option>No basemaps</option>' : 
+                                  state.basemaps.map((basemap, bIndex) => 
+                                    `<option value="${bIndex}" ${range.basemap === basemap ? 'selected' : ''}>${basemap.name}</option>`
+                                  ).join('')}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Update map with current configuration
+        function updateMap() {
+            if (!state.map) return;
+
+            // Determine which basemap to show based on mode and current zoom
+            let currentBasemap = null;
+            const currentZoom = Math.round(state.map.getZoom());
+
+            if (state.mode === 'simple') {
+                currentBasemap = state.defaultBasemap;
+            } else {
+                // Find the range that matches current zoom
+                for (const range of state.ranges) {
+                    if (currentZoom >= range.start && currentZoom <= range.end) {
+                        currentBasemap = range.basemap;
+                        break;
+                    }
+                }
+            }
+
+            if (!currentBasemap) return;
+
+            // Create a new style with the basemap
+            const style = {
+                version: 8,
+                sources: {
+                    'basemap': {
+                        type: 'raster',
+                        tiles: [currentBasemap.url],
+                        tileSize: 256
+                    }
+                },
+                layers: [{
+                    id: 'basemap',
+                    type: 'raster',
+                    source: 'basemap'
+                }]
+            };
+
+            state.map.setStyle(style);
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            initMap();
+            updateUI();
+        };
+    </script>
+</body>
+</html>
