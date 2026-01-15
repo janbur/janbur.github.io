@@ -337,6 +337,7 @@
             
             if (!isNaN(index) && index >= 0) {
                 state.defaultBasemap = state.basemaps[index];
+                updateBasemapList();
                 updateMap();
             }
         }
